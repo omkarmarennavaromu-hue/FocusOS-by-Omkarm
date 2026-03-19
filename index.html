@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Taskflow — Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --surface3: #252535;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0f0f8;
+    --text-muted: #7a7a9a;
+    --text-dim: #4a4a6a;
+    --accent: #7c6df0;
+    --accent2: #e05bff;
+    --accent3: #3de8c0;
+    --accent-glow: rgba(124,109,240,0.25);
+    --danger: #ff4d6d;
+    --warning: #ffb347;
+    --success: #3de8c0;
+    --work: #7c6df0;
+    --study: #3de8c0;
+    --personal: #e05bff;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --transition: 0.22s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  [data-theme="light"] {
+    --bg: #f4f4f9;
+    --surface: #ffffff;
+    --surface2: #eeeef6;
+    --surface3: #e4e4ef;
+    --border: rgba(0,0,0,0.08);
+    --text: #12121e;
+    --text-muted: #6060808;
+    --text-dim: #9090b0;
+    --accent-glow: rgba(124,109,240,0.15);
+    --shadow: 0 8px 32px rgba(0,0,0,0.1);
+    --text-muted: #606080;
+    --text-dim: #9090b0;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background var(--transition), color var(--transition);
+    overflow-x: hidden;
+  }
+
+  h1,h2,h3,h4,h5 { font-family: 'Syne', sans-serif; }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* ─── AUTH SCREEN ─── */
+  #auth-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    background: var(--bg);
+    padding: 1rem;
+  }
+
+  .auth-glow {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,109,240,0.15) 0%, transparent 70%);
+    pointer-events: none;
+    animation: pulse-glow 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%,100% { transform: scale(1); opacity: 0.6; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+
+  .auth-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--shadow), 0 0 80px rgba(124,109,240,0.1);
+    animation: slide-up 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .auth-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .auth-tagline {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    margin-bottom: 2rem;
+  }
+
+  .auth-tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    margin-bottom: 1.75rem;
+  }
+
+  .auth-tab {
+    flex: 1;
+    padding: 0.6rem;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+
+  .auth-tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .auth-form { display: flex; flex-direction: column; gap: 1rem; }
+
+  .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+
+  .form-group label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .form-group input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+
+  .form-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .form-group input::placeholder { color: var(--text-dim); }
+
+  .auth-error {
+    background: rgba(255,77,109,0.12);
+    border: 1px solid rgba(255,77,109,0.3);
+    color: var(--danger);
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 0.9rem;
+    font-size: 0.85rem;
+    display: none;
+  }
+
+  .auth-error.show { display: block; animation: fade-in 0.2s ease; }
+
+  @keyframes fade-in {
+    from { opacity: 0; } to { opacity: 1; }
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 0.8rem 1.5rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition);
+    letter-spacing: 0.02em;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+
+  .btn-primary:hover::after { opacity: 1; }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* ─── APP SHELL ─── */
+  #app {
+    display: none;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  #app.visible { display: flex; }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1rem;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 50;
+    transition: transform var(--transition), background var(--transition);
+  }
+
+  .sidebar-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.02em;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 2rem;
+  }
+
+  .nav-section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    padding: 0 0.75rem;
+    margin-bottom: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.75rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all var(--transition);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .nav-item:hover {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .nav-item.active {
+    background: var(--accent-glow);
+    color: var(--accent);
+    border: 1px solid rgba(124,109,240,0.2);
+  }
+
+  .nav-item .nav-icon {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+  }
+
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 0.7rem; color: var(--text-muted); }
+
+  /* ─── MAIN CONTENT ─── */
+  .main {
+    flex: 1;
+    margin-left: 240px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── TOPBAR ─── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    transition: background var(--transition);
+  }
+
+  .topbar-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .topbar-actions { display: flex; align-items: center; gap: 0.75rem; }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    transition: all var(--transition);
+  }
+
+  .icon-btn:hover { background: var(--surface3); color: var(--text); }
+
+  .hamburger {
+    display: none;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+  }
+
+  /* ─── PAGE CONTENT ─── */
+  .page-content {
+    padding: 2rem;
+    flex: 1;
+    max-width: 960px;
+    width: 100%;
+  }
+
+  .section { display: none; animation: fade-slide 0.3s cubic-bezier(0.4,0,0.2,1); }
+  .section.active { display: block; }
+
+  @keyframes fade-slide {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── GREETING ─── */
+  .greeting {
+    margin-bottom: 2rem;
+  }
+
+  .greeting-time {
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+  }
+
+  .greeting-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .greeting-sub {
+    color: var(--text-muted);
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+  }
+
+  /* ─── STAT CARDS ─── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    transform: translate(30%, -30%);
+    opacity: 0.15;
+  }
+
+  .stat-card.total::before { background: var(--accent); }
+  .stat-card.completed::before { background: var(--success); }
+  .stat-card.pending::before { background: var(--warning); }
+
+  .stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  .stat-card.total .stat-value { color: var(--accent); }
+  .stat-card.completed .stat-value { color: var(--success); }
+  .stat-card.pending .stat-value { color: var(--warning); }
+
+  .stat-icon {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    font-size: 1.25rem;
+    opacity: 0.5;
+  }
+
+  /* ─── RECENT TASKS PREVIEW ─── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .section-link {
+    font-size: 0.8rem;
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    transition: opacity var(--transition);
+  }
+
+  .section-link:hover { opacity: 0.75; }
+
+  /* ─── TASK CONTROLS ─── */
+  .task-controls {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  .search-wrap {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 1rem 0.65rem 2.5rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+
+  .search-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .search-wrap input::placeholder { color: var(--text-dim); }
+
+  .search-icon {
+    position: absolute;
+    left: 0.8rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    pointer-events: none;
+  }
+
+  .filter-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 0.9rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+    transition: border-color var(--transition);
+  }
+
+  .filter-select:focus { border-color: var(--accent); }
+
+  /* ─── TASK CARDS ─── */
+  .task-list { display: flex; flex-direction: column; gap: 0.6rem; }
+
+  .task-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: all var(--transition);
+    animation: task-in 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  @keyframes task-in {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .task-card:hover {
+    border-color: rgba(124,109,240,0.2);
+    transform: translateX(2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  }
+
+  .task-card.done { opacity: 0.55; }
+  .task-card.done .task-text { text-decoration: line-through; color: var(--text-muted); }
+
+  .task-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition);
+    position: relative;
+  }
+
+  .task-check.checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .task-check.checked::after {
+    content: '✓';
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .task-body { flex: 1; min-width: 0; }
+
+  .task-text {
+    font-size: 0.95rem;
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color var(--transition);
+  }
+
+  .task-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.3rem;
+  }
+
+  .task-cat {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.15rem 0.5rem;
+    border-radius: 20px;
+  }
+
+  .task-cat.Work { background: rgba(124,109,240,0.15); color: var(--work); }
+  .task-cat.Study { background: rgba(61,232,192,0.15); color: var(--study); }
+  .task-cat.Personal { background: rgba(224,91,255,0.15); color: var(--personal); }
+
+  .task-date {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+
+  .task-actions {
+    display: flex;
+    gap: 0.4rem;
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+
+  .task-card:hover .task-actions { opacity: 1; }
+
+  .task-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    transition: all var(--transition);
+  }
+
+  .task-btn:hover { background: var(--surface3); color: var(--text); }
+  .task-btn.danger:hover { background: rgba(255,77,109,0.15); color: var(--danger); border-color: rgba(255,77,109,0.3); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-muted);
+  }
+
+  .empty-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.4;
+  }
+
+  .empty-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    color: var(--text);
+  }
+
+  .empty-sub { font-size: 0.85rem; }
+
+  /* ─── FAB ─── */
+  .fab {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(124,109,240,0.4);
+    transition: all var(--transition);
+    z-index: 30;
+  }
+
+  .fab:hover { transform: scale(1.1) rotate(90deg); box-shadow: 0 12px 32px rgba(124,109,240,0.55); }
+  .fab:active { transform: scale(0.95); }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: var(--shadow), 0 0 80px rgba(124,109,240,0.1);
+    animation: modal-in 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.92) translateY(16px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    transition: all var(--transition);
+  }
+
+  .modal-close:hover { background: var(--surface3); color: var(--text); }
+
+  .modal-form { display: flex; flex-direction: column; gap: 1rem; }
+
+  .modal-form textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    resize: none;
+    min-height: 80px;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+
+  .modal-form textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .modal-form textarea::placeholder { color: var(--text-dim); }
+
+  .cat-picker {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .cat-option {
+    flex: 1;
+    padding: 0.6rem;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all var(--transition);
+  }
+
+  .cat-option[data-cat="Work"].selected { border-color: var(--work); color: var(--work); background: rgba(124,109,240,0.1); }
+  .cat-option[data-cat="Study"].selected { border-color: var(--study); color: var(--study); background: rgba(61,232,192,0.1); }
+  .cat-option[data-cat="Personal"].selected { border-color: var(--personal); color: var(--personal); background: rgba(224,91,255,0.1); }
+
+  .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; }
+
+  .btn-ghost {
+    padding: 0.65rem 1.25rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+  /* ─── SETTINGS ─── */
+  .settings-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .settings-row:last-child { border-bottom: none; }
+
+  .settings-row-info { }
+  .settings-row-label { font-weight: 500; font-size: 0.95rem; }
+  .settings-row-desc { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+  .toggle {
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: var(--surface3);
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transition: background var(--transition);
+    flex-shrink: 0;
+  }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: all var(--transition);
+  }
+
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { left: 23px; background: #fff; }
+
+  .btn-danger {
+    padding: 0.65rem 1.25rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255,77,109,0.3);
+    background: rgba(255,77,109,0.1);
+    color: var(--danger);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+
+  .btn-danger:hover { background: rgba(255,77,109,0.2); }
+
+  /* ─── MOBILE OVERLAY ─── */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 45;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    .sidebar {
+      transform: translateX(-100%);
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+      box-shadow: 4px 0 32px rgba(0,0,0,0.4);
+    }
+
+    .sidebar-overlay.open { display: block; }
+
+    .main { margin-left: 0; }
+
+    .hamburger { display: flex; }
+
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+
+    .page-content { padding: 1.25rem; }
+
+    .topbar { padding: 0.9rem 1.25rem; }
+
+    .fab { bottom: 1.5rem; right: 1.5rem; }
+
+    .task-actions { opacity: 1; }
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .greeting-text { font-size: 1.5rem; }
+  }
+
+  /* ─── PROGRESS BAR ─── */
+  .progress-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+
+  .progress-label { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); }
+  .progress-pct { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── AUTH SCREEN ─── -->
+<div id="auth-screen">
+  <div class="auth-glow"></div>
+  <div class="auth-card">
+    <div class="auth-logo">Taskflow</div>
+    <div class="auth-tagline">Your focus, beautifully organized.</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+
+    <div id="auth-error" class="auth-error"></div>
+
+    <div class="auth-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="auth-username" placeholder="Enter your username" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="auth-password" placeholder="Enter your password" />
+      </div>
+      <button class="btn-primary" id="auth-submit-btn" onclick="handleAuth()">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── APP SHELL ─── -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">Taskflow</div>
+
+    <div class="nav-section-label">Menu</div>
+    <button class="nav-item active" onclick="navigate('dashboard')" data-section="dashboard">
+      <span class="nav-icon">⊞</span> Dashboard
+    </button>
+    <button class="nav-item" onclick="navigate('tasks')" data-section="tasks">
+      <span class="nav-icon">✓</span> Tasks
+    </button>
+    <button class="nav-item" onclick="navigate('settings')" data-section="settings">
+      <span class="nav-icon">⚙</span> Settings
+    </button>
+
+    <div class="sidebar-bottom">
+      <div class="user-chip">
+        <div class="user-avatar" id="sidebar-avatar"></div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-username"></div>
+          <div class="user-role">Member</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- SIDEBAR OVERLAY (mobile) -->
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <button class="hamburger icon-btn" id="hamburger" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme" id="theme-btn">☀</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- DASHBOARD SECTION -->
+      <section id="section-dashboard" class="section active">
+        <div class="greeting">
+          <div class="greeting-time" id="greeting-time">Good Morning</div>
+          <div class="greeting-text">Hey, <span id="greeting-name"></span> 👋</div>
+          <div class="greeting-sub">Here's what's on your plate today.</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card total">
+            <div class="stat-icon">📋</div>
+            <div class="stat-label">Total Tasks</div>
+            <div class="stat-value" id="stat-total">0</div>
+          </div>
+          <div class="stat-card completed">
+            <div class="stat-icon">✅</div>
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="stat-done">0</div>
+          </div>
+          <div class="stat-card pending">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-label">Pending</div>
+            <div class="stat-value" id="stat-pending">0</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-header">
+            <span class="progress-label">Overall Progress</span>
+            <span class="progress-pct" id="progress-pct">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <div class="section-title">Recent Tasks</div>
+          <button class="section-link" onclick="navigate('tasks')">View all →</button>
+        </div>
+        <div class="task-list" id="recent-task-list"></div>
+      </section>
+
+      <!-- TASKS SECTION -->
+      <section id="section-tasks" class="section">
+        <div class="greeting" style="margin-bottom:1.25rem;">
+          <div class="section-title" style="font-size:1.5rem;font-family:'Syne',sans-serif;font-weight:800;letter-spacing:-0.03em;">My Tasks</div>
+        </div>
+
+        <div class="task-controls">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="search-input" placeholder="Search tasks…" oninput="renderTasks()" />
+          </div>
+          <select class="filter-select" id="filter-cat" onchange="renderTasks()">
+            <option value="">All Categories</option>
+            <option value="Work">Work</option>
+            <option value="Study">Study</option>
+            <option value="Personal">Personal</option>
+          </select>
+        </div>
+
+        <div class="task-list" id="task-list"></div>
+      </section>
+
+      <!-- SETTINGS SECTION -->
+      <section id="section-settings" class="section">
+        <div class="greeting" style="margin-bottom:1.25rem;">
+          <div class="section-title" style="font-size:1.5rem;font-family:'Syne',sans-serif;font-weight:800;letter-spacing:-0.03em;">Settings</div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-label">Dark Mode</div>
+              <div class="settings-row-desc">Switch between light and dark theme</div>
+            </div>
+            <button class="toggle" id="theme-toggle" onclick="toggleTheme()"></button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-label">Account</div>
+              <div class="settings-row-desc" id="settings-username-display"></div>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="settings-row-label">Sign Out</div>
+              <div class="settings-row-desc">Log out of your account</div>
+            </div>
+            <button class="btn-danger" onclick="logout()">Logout</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab" onclick="openModal()" title="Add task">+</button>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">New Task</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-form">
+      <div class="form-group">
+        <label>Task</label>
+        <textarea id="modal-task-text" placeholder="What do you need to do?" rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <div class="cat-picker">
+          <button class="cat-option selected" data-cat="Work" onclick="selectCat('Work')">Work</button>
+          <button class="cat-option" data-cat="Study" onclick="selectCat('Study')">Study</button>
+          <button class="cat-option" data-cat="Personal" onclick="selectCat('Personal')">Personal</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveTask()">Save Task</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─── STATE ───
+  let currentUser = null;
+  let editingId = null;
+  let selectedCat = 'Work';
+
+  // ─── HELPERS ───
+  function getUsers() {
+    return JSON.parse(localStorage.getItem('tf_users') || '[]');
+  }
+
+  function saveUsers(users) {
+    localStorage.setItem('tf_users', JSON.stringify(users));
+  }
+
+  function getTasks(username) {
+    return JSON.parse(localStorage.getItem('tasks_' + username) || '[]');
+  }
+
+  function saveTasks(username, tasks) {
+    localStorage.setItem('tasks_' + username, JSON.stringify(tasks));
+  }
+
+  function getTheme() {
+    return localStorage.getItem('tf_theme') || 'dark';
+  }
+
+  function saveTheme(t) {
+    localStorage.setItem('tf_theme', t);
+  }
+
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    const btn = document.getElementById('theme-btn');
+    const toggle = document.getElementById('theme-toggle');
+    if (btn) btn.textContent = t === 'dark' ? '☀' : '🌙';
+    if (toggle) {
+      if (t === 'dark') toggle.classList.add('on');
+      else toggle.classList.remove('on');
+    }
+  }
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  function getGreeting() {
+    const h = new Date().getHours();
+    if (h < 12) return 'Good Morning';
+    if (h < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
+  // ─── AUTH ───
+  let authMode = 'login';
+
+  function switchAuthTab(mode) {
+    authMode = mode;
+    document.querySelectorAll('.auth-tab').forEach((t, i) => {
+      t.classList.toggle('active', (i === 0 && mode === 'login') || (i === 1 && mode === 'signup'));
+    });
+    document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
+    hideAuthError();
+  }
+
+  function showAuthError(msg) {
+    const el = document.getElementById('auth-error');
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+
+  function hideAuthError() {
+    document.getElementById('auth-error').classList.remove('show');
+  }
+
+  function handleAuth() {
+    const username = document.getElementById('auth-username').value.trim();
+    const password = document.getElementById('auth-password').value;
+    hideAuthError();
+
+    if (!username) { showAuthError('Please enter a username.'); return; }
+    if (!password) { showAuthError('Please enter a password.'); return; }
+
+    const users = getUsers();
+
+    if (authMode === 'signup') {
+      if (users.find(u => u.username.toLowerCase() === username.toLowerCase())) {
+        showAuthError('Username already taken. Please choose another.');
+        return;
+      }
+      users.push({ username, password });
+      saveUsers(users);
+      loginUser(username);
+    } else {
+      const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+      if (!user) { showAuthError('Invalid username or password.'); return; }
+      loginUser(user.username);
+    }
+  }
+
+  function loginUser(username) {
+    localStorage.setItem('tf_current_user', username);
+    currentUser = username;
+    showApp();
+  }
+
+  function logout() {
+    localStorage.removeItem('tf_current_user');
+    currentUser = null;
+    document.getElementById('app').classList.remove('visible');
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('fab').style.display = 'none';
+    document.getElementById('auth-username').value = '';
+    document.getElementById('auth-password').value = '';
+    switchAuthTab('login');
+    navigate('dashboard');
+  }
+
+  // ─── APP INIT ───
+  function showApp() {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    document.getElementById('fab').style.display = 'flex';
+
+    const initials = currentUser.slice(0, 2).toUpperCase();
+    document.getElementById('sidebar-avatar').textContent = initials;
+    document.getElementById('sidebar-username').textContent = currentUser;
+    document.getElementById('greeting-name').textContent = currentUser;
+    document.getElementById('greeting-time').textContent = getGreeting();
+    document.getElementById('settings-username-display').textContent = '@' + currentUser;
+
+    updateDashboard();
+    renderTasks();
+  }
+
+  // ─── NAVIGATION ───
+  function navigate(section) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+    document.getElementById('section-' + section).classList.add('active');
+    document.querySelector('[data-section="' + section + '"]').classList.add('active');
+
+    const titles = { dashboard: 'Dashboard', tasks: 'My Tasks', settings: 'Settings' };
+    document.getElementById('topbar-title').textContent = titles[section];
+
+    closeSidebar();
+
+    if (section === 'dashboard') updateDashboard();
+    if (section === 'tasks') renderTasks();
+  }
+
+  // ─── SIDEBAR MOBILE ───
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebar-overlay').classList.toggle('open');
+  }
+
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('open');
+  }
+
+  // ─── THEME ───
+  function toggleTheme() {
+    const current = getTheme();
+    const next = current === 'dark' ? 'light' : 'dark';
+    saveTheme(next);
+    applyTheme(next);
+  }
+
+  // ─── DASHBOARD ───
+  function updateDashboard() {
+    const tasks = getTasks(currentUser);
+    const total = tasks.length;
+    const done = tasks.filter(t => t.completed).length;
+    const pending = total - done;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-done').textContent = done;
+    document.getElementById('stat-pending').textContent = pending;
+    document.getElementById('progress-pct').textContent = pct + '%';
+    document.getElementById('progress-fill').style.width = pct + '%';
+
+    const recent = [...tasks].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
+    const container = document.getElementById('recent-task-list');
+    if (recent.length === 0) {
+      container.innerHTML = buildEmptyState('No tasks yet', 'Add your first task using the + button');
+    } else {
+      container.innerHTML = recent.map(t => buildTaskCard(t)).join('');
+    }
+  }
+
+  // ─── TASKS ───
+  function renderTasks() {
+    let tasks = getTasks(currentUser);
+    const search = document.getElementById('search-input').value.toLowerCase();
+    const cat = document.getElementById('filter-cat').value;
+
+    if (search) tasks = tasks.filter(t => t.text.toLowerCase().includes(search));
+    if (cat) tasks = tasks.filter(t => t.category === cat);
+
+    tasks = tasks.sort((a, b) => b.createdAt - a.createdAt);
+
+    const container = document.getElementById('task-list');
+    if (tasks.length === 0) {
+      container.innerHTML = buildEmptyState('No tasks found', search || cat ? 'Try adjusting your filters' : 'Click the + button to create your first task');
+    } else {
+      container.innerHTML = tasks.map(t => buildTaskCard(t)).join('');
+    }
+  }
+
+  function buildEmptyState(title, sub) {
+    return `<div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">${title}</div>
+      <div class="empty-sub">${sub}</div>
+    </div>`;
+  }
+
+  function buildTaskCard(task) {
+    return `<div class="task-card ${task.completed ? 'done' : ''}" id="tc-${task.id}">
+      <div class="task-check ${task.completed ? 'checked' : ''}" onclick="toggleTask(${task.id})"></div>
+      <div class="task-body">
+        <div class="task-text">${escHtml(task.text)}</div>
+        <div class="task-meta">
+          <span class="task-cat ${task.category}">${task.category}</span>
+          <span class="task-date">${formatDate(task.createdAt)}</span>
+        </div>
+      </div>
+      <div class="task-actions">
+        <button class="task-btn" onclick="openEditModal(${task.id})" title="Edit">✎</button>
+        <button class="task-btn danger" onclick="deleteTask(${task.id})" title="Delete">✕</button>
+      </div>
+    </div>`;
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function toggleTask(id) {
+    const tasks = getTasks(currentUser);
+    const t = tasks.find(x => x.id === id);
+    if (t) { t.completed = !t.completed; saveTasks(currentUser, tasks); }
+    renderTasks();
+    updateDashboard();
+  }
+
+  function deleteTask(id) {
+    let tasks = getTasks(currentUser).filter(x => x.id !== id);
+    saveTasks(currentUser, tasks);
+    renderTasks();
+    updateDashboard();
+  }
+
+  // ─── MODAL ───
+  function openModal() {
+    editingId = null;
+    selectedCat = 'Work';
+    document.getElementById('modal-title').textContent = 'New Task';
+    document.getElementById('modal-task-text').value = '';
+    updateCatPicker('Work');
+    document.getElementById('modal-overlay').classList.add('open');
+    setTimeout(() => document.getElementById('modal-task-text').focus(), 100);
+  }
+
+  function openEditModal(id) {
+    const task = getTasks(currentUser).find(t => t.id === id);
+    if (!task) return;
+    editingId = id;
+    selectedCat = task.category;
+    document.getElementById('modal-title').textContent = 'Edit Task';
+    document.getElementById('modal-task-text').value = task.text;
+    updateCatPicker(task.category);
+    document.getElementById('modal-overlay').classList.add('open');
+    setTimeout(() => document.getElementById('modal-task-text').focus(), 100);
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+    editingId = null;
+  }
+
+  function selectCat(cat) {
+    selectedCat = cat;
+    updateCatPicker(cat);
+  }
+
+  function updateCatPicker(cat) {
+    document.querySelectorAll('.cat-option').forEach(el => {
+      el.classList.toggle('selected', el.dataset.cat === cat);
+    });
+  }
+
+  function saveTask() {
+    const text = document.getElementById('modal-task-text').value.trim();
+    if (!text) {
+      document.getElementById('modal-task-text').style.borderColor = 'var(--danger)';
+      setTimeout(() => document.getElementById('modal-task-text').style.borderColor = '', 1500);
+      return;
+    }
+
+    let tasks = getTasks(currentUser);
+
+    if (editingId !== null) {
+      const t = tasks.find(x => x.id === editingId);
+      if (t) { t.text = text; t.category = selectedCat; }
+    } else {
+      const now = Date.now();
+      tasks.push({ id: now, text, category: selectedCat, completed: false, createdAt: now });
+    }
+
+    saveTasks(currentUser, tasks);
+    closeModal();
+    renderTasks();
+    updateDashboard();
+  }
+
+  // ─── KEYBOARD ───
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+    if ((e.key === 'Enter') && document.getElementById('auth-screen').style.display !== 'none') handleAuth();
+  });
+
+  document.getElementById('modal-overlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal-overlay')) closeModal();
+  });
+
+  // ─── BOOT ───
+  (function init() {
+    applyTheme(getTheme());
+
+    const saved = localStorage.getItem('tf_current_user');
+    if (saved) {
+      const users = getUsers();
+      const user = users.find(u => u.username === saved);
+      if (user) {
+        currentUser = user.username;
+        showApp();
+        return;
+      }
+    }
+
+    document.getElementById('fab').style.display = 'none';
+  })();
+</script>
+</body>
+</html>
